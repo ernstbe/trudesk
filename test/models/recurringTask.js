@@ -117,6 +117,20 @@ describe('recurringTask.js', function () {
     expect(nextRun).to.be.above(new Date())
   })
 
+  it('should pick next year\'s cycle when the lead time reaches back into December', function () {
+    const now = new Date(2026, 11, 22, 12, 0, 0)
+    // Deadline 1 Jan 2027 -> trigger 18 Dec 2026 is already past; next is 1 Apr 2027 - 14 days.
+    const quarterly = recurringTaskSchema.calculateNextRun({ scheduleType: 'quarterly', dayOfMonth: 1, daysBeforeDeadline: 14 }, now)
+    expect(quarterly.getTime()).to.equal(new Date(2027, 2, 18).getTime())
+
+    const annual = recurringTaskSchema.calculateNextRun({ scheduleType: 'annual', monthsOfYear: [0], dayOfMonth: 1, daysBeforeDeadline: 14 }, now)
+    expect(annual.getTime()).to.equal(new Date(2027, 11, 18).getTime())
+
+    // Before the trigger the January deadline is still taken.
+    const early = recurringTaskSchema.calculateNextRun({ scheduleType: 'quarterly', dayOfMonth: 1, daysBeforeDeadline: 14 }, new Date(2026, 11, 10))
+    expect(early.getTime()).to.equal(new Date(2026, 11, 18).getTime())
+  })
+
   it('should update updatedAt on save', async function () {
     const task = await recurringTaskSchema.findById(testTaskId)
     const oldUpdated = task.updatedAt

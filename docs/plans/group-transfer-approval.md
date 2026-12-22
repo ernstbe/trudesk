@@ -16,7 +16,7 @@ Die Regel wird **im Backend** durchgesetzt, damit niemand sie über die API oder
 |---|---|
 | Fremde Gruppe | Jede Gruppe, in deren `members` der Nutzer **nicht** steht. Sichtbarkeit über Team→Department zählt nicht. |
 | Auslöser | Nur Gruppenwechsel bestehender Tickets |
-| Ticket erstellen | Nicht-Admins dürfen **nur in eigenen Gruppen** (Mitgliedschaft) und in ihrer eigenen privaten Gruppe erstellen. Fremde Gruppe → 403, keine Anfrage. |
+| Ticket erstellen | ~~Nicht-Admins dürfen **nur in eigenen Gruppen** (Mitgliedschaft) erstellen.~~ **Zurückgenommen (22.12.2026):** Erstellen ist in allen sichtbaren Gruppen erlaubt, siehe Hotfix unten. |
 | Ausnahme | Admins verschieben und erstellen weiterhin direkt, ohne Anfrage |
 | Approver | Agents/Admins, die **Mitglied der Zielgruppe** sind. Hat die Zielgruppe keinen solchen Mitglied, entscheiden alle Admins. |
 | Begründung | **Pflicht** beim Stellen der Anfrage und beim Ablehnen |
@@ -171,3 +171,9 @@ Ein täglicher Job im vorhandenen Task-Runner: Offene Anfragen mit `createdAt` �
 - Notifications tragen in `data`: `ticket`, `transferRequestId` (String) und `kind` (`transfer:requested|approved|denied|reminder`), bei Ablehnung zusätzlich `comment`.
 - Socket: `$trudesk:client:ticket:transfer:update` geht an die Räume von Quell- und Zielgruppe (nur Ids und Status), für Badge und Listen. trudesk-Web bekommt bei abgelehntem Wechsel `$trudesk:tickets:group:set:error` und zeigt eine Snackbar.
 - Approver der Zielgruppe sehen das Ticket selbst weiterhin nur, wenn sie die Quellgruppe sehen dürfen (Jugend/Stab-Grenze bleibt). Auf dem Board stehen Nr., Betreff, Gruppen, Anfragender und Begründung.
+
+## Hotfix 22.12.2026: Ticket-Erstellung
+
+Nach dem Deploy bekamen Bearbeiter beim Erstellen `403 'Tickets können nur in eigenen Gruppen erstellt werden'`. Sie sehen ihre Gruppen über Team → Department und sind dort meist kein direktes Mitglied. Die Mitgliedschafts-Sperre beim Erstellen ist deshalb entfernt; es gilt wieder nur die Sichtbarkeitsprüfung (Jugend/Stab-Trennung bleibt). `GET /groups?createable=true` liefert alle sichtbaren Gruppen, das neue `?member=true` die direkten Mitgliedschaften für die Vorprüfung des Gruppenwechsels in der PWA.
+
+Offen: Der Gruppenwechsel nutzt weiterhin die Mitgliedschaft. Bearbeiter brauchen damit auch für Wechsel zwischen Gruppen ihres Departments eine Freigabe, und in der Trudesk-Weboberfläche ist so ein Wechsel gesperrt.

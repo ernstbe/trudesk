@@ -395,31 +395,35 @@ describe('group transfer approval', function () {
   })
 
   describe('create gate', function () {
-    it('agents may not create tickets in foreign groups even with department visibility (v2 + v1)', async function () {
+    it('agents create tickets in every group their department makes visible (v2 + v1)', async function () {
+      // Hotfix: agents reach groups via team -> department, not membership.
       const body = { subject: 'gta create', issue: 'x', type: typeId.toString(), priority: priorityId.toString(), group: targetGroup._id.toString() }
+      const v2 = await api('post', '/api/v2/tickets', tokens.requester).send(body)
+      expect(v2.status, JSON.stringify(v2.body)).to.equal(200)
+      createdTickets.push({ _id: v2.body.ticket._id })
+      const v1 = await api('post', '/api/v1/tickets/create', tokens.requester).send(body)
+      expect(v1.status, JSON.stringify(v1.body)).to.equal(200)
+      createdTickets.push({ _id: v1.body.ticket._id })
+    })
+
+    it('still refuses creating tickets in groups the caller cannot see (403)', async function () {
+      const body = { subject: 'gta create', issue: 'x', type: typeId.toString(), priority: priorityId.toString(), group: hiddenGroup._id.toString() }
       const v2 = await api('post', '/api/v2/tickets', tokens.requester).send(body)
       expect(v2.status).to.equal(403)
       const v1 = await api('post', '/api/v1/tickets/create', tokens.requester).send(body)
       expect(v1.status).to.equal(403)
-
-      const own = await api('post', '/api/v2/tickets', tokens.requester).send(Object.assign({}, body, { group: sourceGroup._id.toString() }))
-      expect(own.status, JSON.stringify(own.body)).to.equal(200)
-      createdTickets.push({ _id: own.body.ticket._id })
-
-      const admin = await api('post', '/api/v2/tickets', tokens.admin).send(body)
-      expect(admin.status).to.equal(200)
-      createdTickets.push({ _id: admin.body.ticket._id })
     })
 
-    it('GET /groups?createable=true only lists own groups for non-admins', async function () {
-      const res = await api('get', '/api/v2/groups?createable=true', tokens.requester)
-      expect(res.status).to.equal(200)
-      const ids = res.body.groups.map(g => g._id)
+    it('GET /groups?createable=true lists all visible groups, ?member=true only own ones', async function () {
+      const createable = await api('get', '/api/v2/groups?createable=true', tokens.requester)
+      expect(createable.status).to.equal(200)
+      expect(createable.body.groups.map(g => g._id)).to.include(targetGroup._id.toString())
+
+      const member = await api('get', '/api/v2/groups?member=true', tokens.requester)
+      expect(member.status).to.equal(200)
+      const ids = member.body.groups.map(g => g._id)
       expect(ids).to.include(sourceGroup._id.toString())
       expect(ids).to.not.include(targetGroup._id.toString())
-
-      const all = await api('get', '/api/v2/groups', tokens.requester)
-      expect(all.body.groups.map(g => g._id)).to.include(targetGroup._id.toString())
     })
   })
 

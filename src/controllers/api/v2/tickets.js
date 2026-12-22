@@ -25,7 +25,7 @@ const { getDeadlineStatus } = require('../../../helpers/deadlineHelper')
 const { resolveDefaultTicketStatus } = require('../../../helpers/defaultTicketStatus')
 const { parseChecklistField } = require('./checklistParser')
 const { resolveVisibleGroups, assertTicketGroupVisible, assertUsersCanAccessGroup } = require('../../../helpers/visibleGroups')
-const { canUseGroupDirectly, withdrawIfResolved, removeForTicket } = require('../../../helpers/groupTransfer')
+const { withdrawIfResolved, removeForTicket } = require('../../../helpers/groupTransfer')
 
 const ticketsV2 = {}
 
@@ -92,12 +92,9 @@ ticketsV2.create = async function (req, res) {
     if (!allowedGroupIds.includes(postData.group.toString())) {
       return apiUtils.sendApiError(res, 403, 'Forbidden: group not accessible to this user')
     }
-    // #group-transfer-approval: non-admins only file into groups they are a
-    // direct member of (incl. their own private group) — department
-    // visibility alone is not enough.
-    if (!(await canUseGroupDirectly(req.user, postData.group.toString()))) {
-      return apiUtils.sendApiError(res, 403, 'Tickets können nur in eigenen Gruppen erstellt werden')
-    }
+    // #group-transfer-approval: creating stays gated by visibility only.
+    // Agents reach their groups through team → department, not membership,
+    // so a membership gate locked them out of ticket creation (hotfix).
 
     const status = await resolveDefaultTicketStatus()
     if (!status) return apiUtils.sendApiError(res, 500, 'No default ticket status configured')

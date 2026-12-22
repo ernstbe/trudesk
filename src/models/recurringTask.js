@@ -65,8 +65,8 @@ recurringTaskSchema.statics.getEnabled = async function () {
     .exec()
 }
 
-function calculateNextRun (task) {
-  const now = new Date()
+// `now` is injectable for tests; production callers omit it.
+function calculateNextRun (task, now = new Date()) {
   const year = now.getFullYear()
   const day = task.dayOfMonth || 1
 
@@ -83,23 +83,23 @@ function calculateNextRun (task) {
     months = task.monthsOfYear && task.monthsOfYear.length > 0 ? task.monthsOfYear : [0]
   }
 
-  // Find the next deadline date
-  for (let i = 0; i < months.length; i++) {
-    const deadline = new Date(year, months[i], day)
-    const triggerDate = new Date(deadline)
-    triggerDate.setDate(triggerDate.getDate() - (task.daysBeforeDeadline || 30))
-
-    if (triggerDate > now) {
-      return triggerDate
+  // Find the next trigger date (deadline minus lead time) that lies in the
+  // future. Check this year and the next one: a January deadline with a
+  // lead time reaching back into December belongs to next year's cycle.
+  const sorted = [...months].sort((a, b) => a - b)
+  const lead = task.daysBeforeDeadline || 30
+  for (const y of [year, year + 1, year + 2]) {
+    for (const m of sorted) {
+      const triggerDate = new Date(y, m, day)
+      triggerDate.setDate(triggerDate.getDate() - lead)
+      if (triggerDate > now) return triggerDate
     }
   }
 
-  // Wrap to next year
-  const firstMonth = months[0] || 0
-  const nextYearDeadline = new Date(year + 1, firstMonth, day)
-  const nextYearTrigger = new Date(nextYearDeadline)
-  nextYearTrigger.setDate(nextYearTrigger.getDate() - (task.daysBeforeDeadline || 30))
-  return nextYearTrigger
+  // Unreachable for valid input (lead time below one year); keep a sane value.
+  const fallback = new Date(year + 1, sorted[0] || 0, day)
+  fallback.setDate(fallback.getDate() - lead)
+  return fallback
 }
 
 recurringTaskSchema.statics.calculateNextRun = calculateNextRun
