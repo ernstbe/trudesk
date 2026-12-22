@@ -423,13 +423,8 @@ apiTickets.create = async function (req, res) {
       response.error = 'Forbidden: group not accessible to this user'
       return res.status(403).json(response)
     }
-    // #group-transfer-approval: non-admins only file into their own groups.
-    const { canUseGroupDirectly } = require('../../../helpers/groupTransfer')
-    if (!(await canUseGroupDirectly(req.user, postData.group.toString()))) {
-      response.success = false
-      response.error = 'Tickets können nur in eigenen Gruppen erstellt werden'
-      return res.status(403).json(response)
-    }
+    // #group-transfer-approval: creating stays gated by visibility only
+    // (agents reach their groups through departments, not membership).
 
     const HistoryItem = {
       action: 'ticket:created',

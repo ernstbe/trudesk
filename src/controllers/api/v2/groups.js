@@ -64,10 +64,12 @@ apiGroups.get = async function (req, res) {
         groups = await Group.getAllGroupsOfUser(req.user._id)
       }
       groups = await mergeOwnPrivateGroup(groups, req.user._id)
-      // #group-transfer-approval: ?createable=true narrows the picker to the
-      // groups the caller may create tickets in (admins: all visible ones,
-      // everyone else: direct membership incl. the own private group).
-      if (req.query.createable === 'true' && !req.user.role.isAdmin) {
+      // #group-transfer-approval: ?member=true narrows the list to the groups
+      // the caller may move tickets into without an approval (admins: all
+      // visible ones, everyone else: direct membership incl. the own private
+      // group). ?createable=true is accepted but equals the visible groups:
+      // creating a ticket only requires visibility.
+      if (req.query.member === 'true' && !req.user.role.isAdmin) {
         const own = await Group.find({ members: req.user._id }).select('_id').lean()
         const ownIds = own.map(g => g._id.toString())
         groups = groups.filter(g => ownIds.includes(g._id.toString()))
