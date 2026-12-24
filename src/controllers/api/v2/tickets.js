@@ -25,7 +25,7 @@ const { getDeadlineStatus } = require('../../../helpers/deadlineHelper')
 const { resolveDefaultTicketStatus } = require('../../../helpers/defaultTicketStatus')
 const { parseChecklistField } = require('./checklistParser')
 const { resolveVisibleGroups, assertTicketGroupVisible, assertUsersCanAccessGroup } = require('../../../helpers/visibleGroups')
-const { withdrawIfResolved, removeForTicket } = require('../../../helpers/groupTransfer')
+const { withdrawIfResolved, removeForTicket, getPendingRequestToDecide } = require('../../../helpers/groupTransfer')
 
 const ticketsV2 = {}
 
@@ -275,7 +275,15 @@ ticketsV2.single = async function (req, res) {
     try {
       await assertTicketGroupVisible(req.user, ticket)
     } catch (forbidden) {
-      return apiUtils.sendApiError(res, 403, 'Forbidden')
+      // #group-transfer-approval: whoever decides on the ticket's pending
+      // transfer may read it meanwhile, without the source group's internals.
+      if (!(await getPendingRequestToDecide(req.user, ticket._id))) {
+        return apiUtils.sendApiError(res, 403, 'Forbidden')
+      }
+      ticket.notes = []
+      ticket.history = []
+      ticket.linkedTickets = []
+      return apiUtils.sendApiSuccess(res, { ticket, readOnly: true })
     }
 
     // Internal notes are for tickets:notes holders only (same as v1).

@@ -14,9 +14,8 @@ const prioritySchema = require('../../src/models/ticketpriority')
 // PUT an arbitrary group id onto a ticket — the server simply persisted
 // whatever group was in the request body. Both v1 (PUT /api/v1/tickets/:id)
 // and v2 (PUT /api/v2/tickets/:uid) now reject group moves into groups the
-// caller cannot reach via their team→department mapping (admin/agent) or
-// direct membership (everyone else), mirroring the create-side check from
-// PR #97. The check lives in the shared ticketUpdateHelper.
+// caller does not belong to. Agents may name foreign groups, which files a
+// transfer request instead (see groupTransferApproval.js). The check lives in the shared ticketUpdateHelper.
 describe('ticket update — group access enforcement', function () {
   const baseUrl = 'http://localhost:3111'
   const adminToken = 'da39a3ee5e6b4b0d3255bfef95601890afd80709'
@@ -130,20 +129,19 @@ describe('ticket update — group access enforcement', function () {
     expect(fresh.group.toString()).to.equal(testGroupId)
   })
 
-  it('returns 403 for an admin moving into a group outside their departments', async function () {
-    // The seeded admin reaches groups via TEST Department, which does not
-    // contain the forbidden group — admins/agents stay bound to their
-    // team→department mapping, same as on create.
+  it('lets an admin move into a group outside their departments', async function () {
+    // Admins are exempt from the approval (#group-transfer-approval) and may
+    // name any non-private group as target.
     const res = await put(
       '/api/v2/tickets/' + ticketUid,
       { ticket: { group: forbiddenGroup._id.toString() } },
       adminToken
     )
 
-    expect(res.status).to.equal(403)
-
+    expect(res.status).to.equal(200)
     const fresh = await freshTicket()
-    expect(fresh.group.toString()).to.equal(testGroupId)
+    expect(fresh.group.toString()).to.equal(forbiddenGroup._id.toString())
+    await ticketModel.updateOne({ uid: ticketUid }, { $set: { group: testGroupId } })
   })
 
   it('allows a member to move the ticket into a group they belong to', async function () {

@@ -1,15 +1,18 @@
+const mongoose = require('mongoose')
 const winston = require('../logger')
 const GroupSchema = require('../models/group')
 const GroupTransferRequest = require('../models/groupTransferRequest')
+const { resolveVisibleGroups } = require('./visibleGroups')
 
 // -------------------------------------------------------------------
 // Group transfer approval (#group-transfer-approval).
 //
-// "Foreign group" = a group the user is NOT a direct member of. Visibility
-// via team→department does not count. Admins are exempt and keep moving /
-// creating directly. Everyone else moving a ticket into a foreign group
-// files a GroupTransferRequest that the target group's agents/admins
-// decide on.
+// "Own group" = a group the user is responsible for, i.e. exactly what
+// resolveVisibleGroups returns: team→department for agents/admins (they are
+// never group members, see stripAgentsFromGroups), membership for everyone
+// else. Admins are exempt and move directly. Agents moving a ticket into any
+// other group file a GroupTransferRequest that the agents responsible for
+// the target group decide on.
 // -------------------------------------------------------------------
 
 const REMINDER_INTERVAL_MS = 14 * 24 * 60 * 60 * 1000
@@ -26,22 +29,32 @@ function badRequest (message, statusCode) {
   return err
 }
 
-async function isMemberOfGroup (userId, groupId) {
-  if (!userId || !groupId) return false
-  const count = await GroupSchema.countDocuments({ _id: idOf(groupId), members: idOf(userId) })
-  return count > 0
+async function isResponsibleForGroup (user, groupId) {
+  if (!user || !user.role || !groupId) return false
+  const visible = await resolveVisibleGroups(user)
+  return visible.some(id => idOf(id) === idOf(groupId))
 }
 
 function isAdminUser (user) {
   return !!(user && user.role && user.role.isAdmin)
 }
 
-// May `user` move a ticket into / create a ticket in `groupId` without an
-// approval? Admins always, everyone else only as a direct member (that also
-// covers the caller's own #privatetickets group, whose owner is its member).
+// May `user` move a ticket into `groupId` without an approval? Admins always,
+// everyone else only into a group they are responsible for (that also covers
+// the caller's own #privatetickets group).
 async function canUseGroupDirectly (user, groupId) {
   if (isAdminUser(user)) return true
-  return isMemberOfGroup(user._id, groupId)
+  return isResponsibleForGroup(user, groupId)
+}
+
+// May `user` name `groupId` as a move target at all? Own groups always.
+// Agents/admins may also pick any other existing group (the move then needs
+// an approval, or happens directly for admins), except private ones.
+async function isValidTarget (user, groupId) {
+  if (await isResponsibleForGroup(user, groupId)) return true
+  if (!user.role.isAdmin && !user.role.isAgent) return false
+  if (!mongoose.Types.ObjectId.isValid(idOf(groupId))) return false
+  return !!(await GroupSchema.exists({ _id: idOf(groupId), private: { $ne: true } }))
 }
 
 function roleHasGrant (role, grant) {
@@ -54,46 +67,47 @@ function isAgentOrAdminRole (role) {
   return roleHasGrant(role, 'admin:*') || roleHasGrant(role, 'agent:*')
 }
 
-// Approvers of a group: its agent/admin members. If the group has none, all
-// admins decide (so a request can never get stuck without anyone to ask).
-async function getApproversForGroup (groupId) {
+async function getAgentAndAdminUsers () {
   const User = require('../models/user')
-  const group = await GroupSchema.findOne({ _id: idOf(groupId) }).select('members').lean()
-  const memberIds = group && Array.isArray(group.members) ? group.members.map(idOf) : []
-
-  if (memberIds.length > 0) {
-    const members = await User.find({ _id: { $in: memberIds }, deleted: false })
-    const approvers = members.filter(u => isAgentOrAdminRole(u.role))
-    if (approvers.length > 0) return approvers
-  }
-
   const all = await User.find({ deleted: false })
-  return all.filter(u => roleHasGrant(u.role, 'admin:*'))
+  return all.filter(u => isAgentOrAdminRole(u.role))
+}
+
+// Approvers of a group: the agents and admins responsible for it. If no
+// (non-admin) agent is, all admins decide, so a request can never get stuck
+// without anyone to ask.
+async function getApproversForGroup (groupId) {
+  const candidates = await getAgentAndAdminUsers()
+  const responsible = await Promise.all(candidates.map(u => isResponsibleForGroup(u, groupId)))
+  const approvers = candidates.filter((u, i) => responsible[i])
+  if (approvers.some(u => !roleHasGrant(u.role, 'admin:*'))) return approvers
+  return candidates.filter(u => roleHasGrant(u.role, 'admin:*'))
 }
 
 async function isApproverForGroup (user, groupId) {
   if (!user) return false
-  const approvers = await getApproversForGroup(groupId)
-  const uid = idOf(user._id)
-  return approvers.some(a => idOf(a._id) === uid)
+  return (await getApprovableGroupIds(user)).includes(idOf(groupId))
+}
+
+// Approvers may READ a ticket of a foreign group while its transfer request
+// is pending (they have to judge it). Returns that request, or null.
+async function getPendingRequestToDecide (user, ticketId) {
+  const request = await GroupTransferRequest.getPendingForTicket(ticketId)
+  if (!request || !(await isApproverForGroup(user, request.toGroup))) return null
+  return request
 }
 
 // Group ids `user` is an approver for (used to build the "incoming" box).
 async function getApprovableGroupIds (user) {
-  const ids = new Set()
-  if (isAgentOrAdminRole(user.role)) {
-    const memberGroups = await GroupSchema.find({ members: idOf(user._id) }).select('_id').lean()
-    memberGroups.forEach(g => ids.add(idOf(g._id)))
-  }
+  if (!isAgentOrAdminRole(user.role)) return []
+  const ids = new Set((await resolveVisibleGroups(user)).map(idOf))
 
   if (roleHasGrant(user.role, 'admin:*')) {
-    // Fallback: groups without any agent/admin member are decided by admins.
-    const all = await GroupSchema.find({}).select('_id members').lean()
-    for (const g of all) {
-      if (ids.has(idOf(g._id))) continue
-      const approvers = await getApproversForGroup(g._id)
-      if (approvers.some(a => idOf(a._id) === idOf(user._id))) ids.add(idOf(g._id))
-    }
+    // Fallback: groups no agent is responsible for are decided by admins.
+    const agents = (await getAgentAndAdminUsers()).filter(u => !roleHasGrant(u.role, 'admin:*'))
+    const covered = new Set((await Promise.all(agents.map(resolveVisibleGroups))).flat().map(idOf))
+    const all = await GroupSchema.find({ private: { $ne: true } }).select('_id').lean()
+    all.map(idOf).filter(id => !covered.has(id)).forEach(id => ids.add(id))
   }
 
   return [...ids]
@@ -266,12 +280,14 @@ async function sendReminders (now) {
 module.exports = {
   REMINDER_INTERVAL_MS,
   idOf,
-  isMemberOfGroup,
+  isResponsibleForGroup,
+  isValidTarget,
   isAdminUser,
   canUseGroupDirectly,
   getApproversForGroup,
   isApproverForGroup,
   getApprovableGroupIds,
+  getPendingRequestToDecide,
   notifyUsers,
   emitChanged,
   groupName,

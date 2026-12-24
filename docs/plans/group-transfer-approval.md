@@ -1,7 +1,9 @@
 # Plan: Freigabe für Gruppenwechsel (Approval Board) – Backend
 
 Gegenstück: `THW-Ticket-App-PWA/docs/plans/group-transfer-approval.md` (UI).
-Status: umgesetzt (Backend) · Stand: 10.12.2026
+Status: umgesetzt (Backend) · Stand: 24.12.2026
+
+> **Geändert (24.12.2026):** „Eigene Gruppe“ heißt Zuständigkeit über Team → Sachgebiet (`resolveVisibleGroups`), nicht Gruppenmitgliedschaft. Bearbeiter sind nie Gruppenmitglied: `stripAgentsFromGroups` entfernt sie bei jedem Start. Als Ziel sind für Bearbeiter alle nicht privaten Gruppen erlaubt. Approver dürfen das Ticket lesen, solange die Anfrage offen ist (ohne Notizen, Verlauf, Verknüpfungen).
 
 ## Ziel
 
@@ -14,11 +16,11 @@ Die Regel wird **im Backend** durchgesetzt, damit niemand sie über die API oder
 
 | Thema | Entscheidung |
 |---|---|
-| Fremde Gruppe | Jede Gruppe, in deren `members` der Nutzer **nicht** steht. Sichtbarkeit über Team→Department zählt nicht. |
+| Fremde Gruppe | Jede Gruppe, für die der Nutzer über Team → Sachgebiet **nicht** zuständig ist (normale Helfer: nicht Mitglied). |
 | Auslöser | Nur Gruppenwechsel bestehender Tickets |
 | Ticket erstellen | ~~Nicht-Admins dürfen **nur in eigenen Gruppen** (Mitgliedschaft) erstellen.~~ **Zurückgenommen (22.12.2026):** Erstellen ist in allen sichtbaren Gruppen erlaubt, siehe Hotfix unten. |
 | Ausnahme | Admins verschieben und erstellen weiterhin direkt, ohne Anfrage |
-| Approver | Agents/Admins, die **Mitglied der Zielgruppe** sind. Hat die Zielgruppe keinen solchen Mitglied, entscheiden alle Admins. |
+| Approver | Agents/Admins, die über Team → Sachgebiet für die Zielgruppe **zuständig** sind. Ist kein Bearbeiter zuständig, entscheiden alle Admins. |
 | Begründung | **Pflicht** beim Stellen der Anfrage und beim Ablehnen |
 | Schwebezustand | Das Ticket bleibt in der Quellgruppe und ist normal bearbeitbar. Pro Ticket ist **höchstens eine** offene Anfrage erlaubt. |
 | Genehmigen | Gruppe wird gewechselt. Der Approver kann **optional einen neuen Bearbeiter** wählen, der Zugriff auf die Zielgruppe haben muss. Ohne Auswahl wird der Assignee geleert, wenn er die Zielgruppe nicht sehen kann. |

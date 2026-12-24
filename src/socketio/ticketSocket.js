@@ -255,7 +255,7 @@ events.onSetTicketGroup = function (socket) {
       const oldGroupId = ticket.group
 
       // #group-transfer-approval: the trudesk web UI has no reason field, so
-      // a move into a foreign group (no admin, no direct membership) is
+      // a move into a foreign group (no admin, not responsible for it) is
       // refused here instead of filing a request. The PWA handles those.
       let user = socket.request.user
       if (user && (!user.role || typeof user.role.isAdmin === 'undefined') && typeof user.populate === 'function') {

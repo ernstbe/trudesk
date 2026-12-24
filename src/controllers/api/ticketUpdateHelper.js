@@ -10,8 +10,6 @@
  */
 
 const sanitizeHtml = require('sanitize-html')
-const groupSchema = require('../../models/group')
-const departmentSchema = require('../../models/department')
 
 /**
  * Applies the editable fields of a PUT ticket payload onto a ticket document.
@@ -26,11 +24,12 @@ const departmentSchema = require('../../models/department')
  *
  * Throws `Error('Invalid dueDate')` for unparsable due dates and propagates
  * model errors (e.g. `Invalid Type Id`). Callers map those to a 400 response.
- * Moving the ticket into a group the user cannot see throws an error with
+ * Moving the ticket into a private or unknown group, or (for non-agents) into
+ * a group the user does not belong to, throws an error with
  * `statusCode = 403`, which callers map to a 403 response.
  *
- * Moving into a group the user is not a direct member of (and the user is
- * not an admin) does NOT move the ticket: it files a GroupTransferRequest
+ * An agent moving a ticket into a group they are not responsible for
+ * (team→department) does NOT move the ticket: it files a GroupTransferRequest
  * instead (#group-transfer-approval). That needs `reqTicket.groupTransferReason`
  * (400 otherwise) and fails with 409 while another request is pending. All
  * other fields of the payload are still applied.
@@ -61,31 +60,20 @@ async function applyTicketUpdate (ticket, reqTicket, user) {
     const requestedGroupId = (reqTicket.group._id || reqTicket.group).toString()
     const currentGroupId = ticket.group ? (ticket.group._id || ticket.group).toString() : null
 
-    // Moving a ticket into another group is gated the same way ticket
-    // create is (PR #97): the caller must be able to see the target group.
-    // Admins/agents are matched against their team→department mapping,
-    // everyone else against direct group membership. Without this, anyone
-    // holding the generic tickets:update grant (the default user role has
-    // it) could move tickets into arbitrary groups.
+    // Without this gate, anyone holding the generic tickets:update grant (the
+    // default user role has it) could move tickets into arbitrary groups.
+    // Agents/admins may name any non-private group, everyone else only groups
+    // they belong to.
     if (requestedGroupId !== currentGroupId) {
-      let allowedGroupIds
-      if (user.role.isAdmin || user.role.isAgent) {
-        const dbGroups = await departmentSchema.getDepartmentGroupsOfUser(userId)
-        allowedGroupIds = dbGroups.map(g => g._id.toString())
-      } else {
-        const dbGroups = await groupSchema.getAllGroupsOfUser(userId)
-        allowedGroupIds = dbGroups.map(g => g._id.toString())
-      }
-
-      if (!allowedGroupIds.includes(requestedGroupId)) {
+      if (!(await groupTransfer.isValidTarget(user, requestedGroupId))) {
         const err = new Error('Forbidden: group not accessible to this user')
         err.statusCode = 403
         throw err
       }
 
-      // #group-transfer-approval: only admins and direct members of the
-      // target group move directly; everyone else files a request that the
-      // target group approves. The ticket stays where it is meanwhile.
+      // #group-transfer-approval: only admins and agents responsible for
+      // the target group (team→department) move directly; other agents file a
+      // request that the target group approves. The ticket stays where it is meanwhile.
       // Validated here (400/409) but only filed once every other field
       // has been applied without error, see the end of this function.
       if (!(await groupTransfer.canUseGroupDirectly(user, requestedGroupId))) {
