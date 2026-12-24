@@ -17,9 +17,10 @@ const Notification = require('../../src/models/notification')
 const GroupTransferRequest = require('../../src/models/groupTransferRequest')
 const taskRunner = require('../../src/taskrunner')
 
-// #group-transfer-approval: moving a ticket into a group the caller is not a
-// direct member of (and the caller is no admin) files a transfer request
-// instead of moving it; the target group's agents/admins decide.
+// #group-transfer-approval: moving a ticket into a group the caller is not
+// responsible for via team→department (and the caller is no admin) files a
+// transfer request instead of moving it; the agents responsible for the target
+// group decide. Agents are never group members, so the fixtures use none.
 describe('group transfer approval', function () {
   this.timeout(20000)
 
@@ -30,12 +31,15 @@ describe('group transfer approval', function () {
     requester: 'gta-requester-token',
     approver: 'gta-approver-token',
     outsider: 'gta-outsider-token',
-    poorAssignee: 'gta-poor-assignee-token'
+    poorAssignee: 'gta-poor-assignee-token',
+    lead: 'gta-lead-token',
+    customer: 'gta-customer-token'
   }
 
   const users = {}
   let sourceGroup, targetGroup, emptyGroup, hiddenGroup
-  let team, poorTeam, department, poorDepartment
+  const teams = []
+  const departments = []
   let typeId, priorityId, closedStatusId, openStatusId
   const createdTickets = []
 
@@ -91,28 +95,23 @@ describe('group transfer approval', function () {
     users.approver = await mk('approver', supportRole)
     users.outsider = await mk('outsider', supportRole)
     users.poorAssignee = await mk('poorAssignee', supportRole)
+    users.lead = await mk('lead', supportRole)
+    users.customer = await mk('customer', roles.find(r => r.normalized === 'user'))
 
-    sourceGroup = await groupSchema.create({ name: 'GTA Source', members: [users.requester._id, users.outsider._id] })
-    targetGroup = await groupSchema.create({ name: 'GTA Target', members: [users.approver._id] })
+    sourceGroup = await groupSchema.create({ name: 'GTA Source', members: [users.customer._id] })
+    targetGroup = await groupSchema.create({ name: 'GTA Target' })
     emptyGroup = await groupSchema.create({ name: 'GTA Empty' })
-    hiddenGroup = await groupSchema.create({ name: 'GTA Hidden' })
+    hiddenGroup = await groupSchema.create({ name: 'GTA Hidden', private: true, members: [users.poorAssignee._id] })
 
-    team = await teamSchema.create({
-      name: 'GTA Team',
-      members: [users.admin._id, users.requester._id, users.approver._id, users.outsider._id]
-    })
-    department = await departmentSchema.create({
-      name: 'GTA Department',
-      teams: [team._id],
-      groups: [sourceGroup._id, targetGroup._id, emptyGroup._id]
-    })
+    const assign = async (name, members, groups) => {
+      const team = await teamSchema.create({ name: 'GTA ' + name, members: members.map(u => u._id) })
+      teams.push(team)
+      departments.push(await departmentSchema.create({ name: 'GTA ' + name, teams: [team._id], groups: groups.map(g => g._id) }))
+    }
     // poorAssignee only sees the source group — not assignable after a move.
-    poorTeam = await teamSchema.create({ name: 'GTA Poor Team', members: [users.poorAssignee._id] })
-    poorDepartment = await departmentSchema.create({
-      name: 'GTA Poor Department',
-      teams: [poorTeam._id],
-      groups: [sourceGroup._id]
-    })
+    await assign('Source Team', [users.requester, users.outsider, users.poorAssignee, users.lead], [sourceGroup])
+    await assign('Target Team', [users.approver, users.lead], [targetGroup])
+    await assign('Admin Team', [users.admin], [sourceGroup, targetGroup, emptyGroup])
 
     const type = await tickettype.getTypeByName('Task')
     typeId = type._id
@@ -126,16 +125,16 @@ describe('group transfer approval', function () {
   after(async function () {
     await GroupTransferRequest.deleteMany({ ticket: { $in: createdTickets.map(t => t._id) } })
     await ticketModel.deleteMany({ _id: { $in: createdTickets.map(t => t._id) } })
-    await departmentSchema.deleteMany({ _id: { $in: [department._id, poorDepartment._id] } })
-    await teamSchema.deleteMany({ _id: { $in: [team._id, poorTeam._id] } })
+    await departmentSchema.deleteMany({ _id: { $in: departments.map(d => d._id) } })
+    await teamSchema.deleteMany({ _id: { $in: teams.map(t => t._id) } })
     await groupSchema.deleteMany({ _id: { $in: [sourceGroup._id, targetGroup._id, emptyGroup._id, hiddenGroup._id] } })
     await userSchema.deleteMany({ _id: { $in: Object.values(users).map(u => u._id) } })
   })
 
   describe('moving a ticket', function () {
-    it('moves directly when the caller is a member of the target group', async function () {
+    it('moves directly when the caller is responsible for both groups', async function () {
       const t = await makeTicket(targetGroup._id)
-      const res = await moveV2(t, sourceGroup._id, tokens.requester)
+      const res = await moveV2(t, sourceGroup._id, tokens.lead)
       expect(res.status).to.equal(200)
       const reloaded = await ticketModel.findById(t._id).lean()
       expect(reloaded.group.toString()).to.equal(sourceGroup._id.toString())
@@ -194,10 +193,21 @@ describe('group transfer approval', function () {
       expect(res.status).to.equal(409)
     })
 
-    it('still refuses moves into groups the caller cannot see (403)', async function () {
+    it('refuses private and unknown groups for agents and admins (403)', async function () {
       const t = await makeTicket(sourceGroup._id)
-      const res = await moveV2(t, hiddenGroup._id, tokens.requester, { groupTransferReason: 'x' })
+      for (const target of [hiddenGroup._id, new mongoose.Types.ObjectId(), 'nonsense']) {
+        for (const token of [tokens.requester, tokens.admin]) {
+          const res = await moveV2(t, target, token, { groupTransferReason: 'x' })
+          expect(res.status).to.equal(403)
+        }
+      }
+    })
+
+    it('refuses foreign groups for customers (403)', async function () {
+      const t = await makeTicket(sourceGroup._id)
+      const res = await moveV2(t, targetGroup._id, tokens.customer, { groupTransferReason: 'x' })
       expect(res.status).to.equal(403)
+      expect(await GroupTransferRequest.countDocuments({ ticket: t._id })).to.equal(0)
     })
 
     it('an admin moving directly withdraws the pending request', async function () {
@@ -264,7 +274,7 @@ describe('group transfer approval', function () {
       expect(reloaded.assignee).to.not.exist
     })
 
-    it('falls back to admins when the target group has no agent member', async function () {
+    it('falls back to admins when no agent is responsible for the target group', async function () {
       const t = await makeTicket(sourceGroup._id)
       const tr = await requestTransfer(t, emptyGroup._id)
 
@@ -273,6 +283,48 @@ describe('group transfer approval', function () {
 
       const byAdmin = await api('post', '/api/v2/transfer-requests/' + tr._id + '/approve', tokens.admin).send({})
       expect(byAdmin.status).to.equal(200)
+    })
+  })
+
+  describe('reading while a request is pending', function () {
+    const single = (t, token) => api('get', '/api/v2/tickets/' + t.uid, token)
+
+    it('lets only the approver read the ticket, without internals, until it is decided', async function () {
+      const t = await makeTicket(sourceGroup._id, {
+        notes: [{ owner: users.admin._id, date: new Date(), note: 'intern' }]
+      })
+      expect((await single(t, tokens.approver)).status).to.equal(403)
+      const tr = await requestTransfer(t, targetGroup._id)
+
+      const res = await single(t, tokens.approver)
+      expect(res.status, JSON.stringify(res.body)).to.equal(200)
+      expect(res.body.readOnly).to.be.true
+      expect(res.body.ticket.subject).to.equal(t.subject)
+      expect(res.body.ticket.notes).to.have.lengthOf(0)
+      expect(res.body.ticket.history).to.have.lengthOf(0)
+      expect((await ticketModel.findById(t._id).lean()).notes).to.have.lengthOf(1)
+
+      const own = await single(t, tokens.requester)
+      expect(own.body.readOnly).to.not.exist
+      expect(own.body.ticket.notes).to.have.lengthOf(1)
+
+      const pending = await api('get', '/api/v2/tickets/' + t.uid + '/transfer-request', tokens.approver)
+      expect(pending.status).to.equal(200)
+      expect(pending.body.transferRequest.canDecide).to.be.true
+
+      // read only
+      const write = await api('put', '/api/v2/tickets/' + t.uid, tokens.approver).send({ ticket: { subject: 'x' } })
+      expect(write.status).to.equal(403)
+
+      await api('post', '/api/v2/transfer-requests/' + tr._id + '/deny', tokens.approver).send({ comment: 'nein' })
+      expect((await single(t, tokens.approver)).status).to.equal(403)
+    })
+
+    it('stays closed for agents who are not approvers', async function () {
+      const t = await makeTicket(sourceGroup._id)
+      await requestTransfer(t, emptyGroup._id)
+      expect((await single(t, tokens.approver)).status).to.equal(403)
+      expect((await api('get', '/api/v2/tickets/' + t.uid + '/transfer-request', tokens.approver)).status).to.equal(403)
     })
   })
 
@@ -396,34 +448,37 @@ describe('group transfer approval', function () {
 
   describe('create gate', function () {
     it('agents create tickets in every group their department makes visible (v2 + v1)', async function () {
-      // Hotfix: agents reach groups via team -> department, not membership.
       const body = { subject: 'gta create', issue: 'x', type: typeId.toString(), priority: priorityId.toString(), group: targetGroup._id.toString() }
-      const v2 = await api('post', '/api/v2/tickets', tokens.requester).send(body)
+      const v2 = await api('post', '/api/v2/tickets', tokens.approver).send(body)
       expect(v2.status, JSON.stringify(v2.body)).to.equal(200)
       createdTickets.push({ _id: v2.body.ticket._id })
-      const v1 = await api('post', '/api/v1/tickets/create', tokens.requester).send(body)
+      const v1 = await api('post', '/api/v1/tickets/create', tokens.approver).send(body)
       expect(v1.status, JSON.stringify(v1.body)).to.equal(200)
       createdTickets.push({ _id: v1.body.ticket._id })
     })
 
     it('still refuses creating tickets in groups the caller cannot see (403)', async function () {
-      const body = { subject: 'gta create', issue: 'x', type: typeId.toString(), priority: priorityId.toString(), group: hiddenGroup._id.toString() }
+      const body = { subject: 'gta create', issue: 'x', type: typeId.toString(), priority: priorityId.toString(), group: targetGroup._id.toString() }
       const v2 = await api('post', '/api/v2/tickets', tokens.requester).send(body)
       expect(v2.status).to.equal(403)
       const v1 = await api('post', '/api/v1/tickets/create', tokens.requester).send(body)
       expect(v1.status).to.equal(403)
     })
 
-    it('GET /groups?createable=true lists all visible groups, ?member=true only own ones', async function () {
-      const createable = await api('get', '/api/v2/groups?createable=true', tokens.requester)
-      expect(createable.status).to.equal(200)
-      expect(createable.body.groups.map(g => g._id)).to.include(targetGroup._id.toString())
+    it('GET /groups lists own groups, ?scope=transfer all non-private targets (agents only)', async function () {
+      const names = async (query, token) => {
+        const res = await api('get', '/api/v2/groups' + query, token)
+        expect(res.status).to.equal(200)
+        return res.body.groups.map(g => g.name)
+      }
+      expect(await names('', tokens.requester)).to.deep.equal(['GTA Source'])
+      expect(await names('?member=true', tokens.requester)).to.deep.equal(['GTA Source'])
 
-      const member = await api('get', '/api/v2/groups?member=true', tokens.requester)
-      expect(member.status).to.equal(200)
-      const ids = member.body.groups.map(g => g._id)
-      expect(ids).to.include(sourceGroup._id.toString())
-      expect(ids).to.not.include(targetGroup._id.toString())
+      const targets = await names('?scope=transfer', tokens.requester)
+      expect(targets).to.include.members(['GTA Source', 'GTA Target', 'GTA Empty'])
+      expect(targets).to.not.include('GTA Hidden')
+
+      expect(await names('?scope=transfer', tokens.customer)).to.deep.equal(['GTA Source'])
     })
   })
 

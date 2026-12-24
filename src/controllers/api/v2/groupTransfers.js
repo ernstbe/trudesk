@@ -14,8 +14,8 @@
 //
 // Requests are filed by applyTicketUpdate (PUT /tickets/:uid with
 // `group` + `groupTransferReason`, answered with 202). These endpoints list
-// them and let the target group's approvers (agent/admin members, else all
-// admins) approve or deny, and the requester withdraw.
+// them and let the target group's approvers (agents responsible for it via
+// team→department, else all admins) approve or deny, and the requester withdraw.
 // -------------------------------------------------------------------
 
 const mongoose = require('mongoose')
@@ -145,9 +145,15 @@ async function loadVisibleTicket (req, res) {
 // GET /api/v2/tickets/:uid/transfer-request — the ticket's pending request.
 groupTransfers.forTicket = async function (req, res) {
   try {
-    const ticket = await loadVisibleTicket(req, res)
-    if (!ticket) return
-    const request = await GroupTransferRequest.getPendingForTicket(ticket._id)
+    // Approvers of the pending request may read it without seeing the
+    // ticket's current group; for everyone else the usual visibility applies.
+    const target = await Ticket.getTicketByUid(req.params.uid)
+    let request = target ? await groupTransfer.getPendingRequestToDecide(req.user, target._id) : null
+    if (!request) {
+      const ticket = await loadVisibleTicket(req, res)
+      if (!ticket) return
+      request = await GroupTransferRequest.getPendingForTicket(ticket._id)
+    }
     if (!request) return apiUtils.sendApiError(res, 404, 'No pending transfer request')
     return apiUtils.sendApiSuccess(res, { transferRequest: await decorate(request, req.user) })
   } catch (err) {

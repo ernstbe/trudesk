@@ -64,15 +64,14 @@ apiGroups.get = async function (req, res) {
         groups = await Group.getAllGroupsOfUser(req.user._id)
       }
       groups = await mergeOwnPrivateGroup(groups, req.user._id)
-      // #group-transfer-approval: ?member=true narrows the list to the groups
-      // the caller may move tickets into without an approval (admins: all
-      // visible ones, everyone else: direct membership incl. the own private
-      // group). ?createable=true is accepted but equals the visible groups:
-      // creating a ticket only requires visibility.
-      if (req.query.member === 'true' && !req.user.role.isAdmin) {
-        const own = await Group.find({ members: req.user._id }).select('_id').lean()
-        const ownIds = own.map(g => g._id.toString())
-        groups = groups.filter(g => ownIds.includes(g._id.toString()))
+      // #group-transfer-approval: ?scope=transfer lists every group an agent
+      // may name as a move target, also those whose tickets they cannot see
+      // (id and name only). The default list is what the caller may move
+      // tickets into without an approval; ?member=true and ?createable=true
+      // are accepted for older clients and equal the default.
+      if (req.query.scope === 'transfer' && (req.user.role.isAdmin || req.user.role.isAgent)) {
+        const targets = await Group.find({ private: { $ne: true } }).select('_id name public private').sort('name').lean()
+        groups = await mergeOwnPrivateGroup(targets, req.user._id)
       }
       return apiUtils.sendApiSuccess(res, { groups, count: groups.length })
     }
