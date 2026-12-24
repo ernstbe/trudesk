@@ -233,9 +233,19 @@ ticketsV2.get = async (req, res) => {
         break
     }
 
-    if (!permissions.canThis(req.user.role, 'tickets:viewall', false)) queryObject.owner = req.user._id
+    // The web UI lists only a customer's OWN tickets. ?scope=groups opts into
+    // the v1 list semantics (everything in the caller's visible groups), which
+    // the PWA relies on. It grants no new access: the same tickets are already
+    // readable one by one via .single, and mappedGroups still bounds the query.
+    if (query.scope !== 'groups' && !permissions.canThis(req.user.role, 'tickets:viewall', false)) {
+      queryObject.owner = req.user._id
+    }
 
     const tickets = await Models.Ticket.getTicketsWithObject(mappedGroups, queryObject)
+    // Internal notes are for tickets:notes holders only (same as v1).
+    if (!permissions.canThis(req.user.role, 'tickets:notes')) {
+      tickets.forEach(ticket => { ticket.notes = [] })
+    }
     const totalCount = await Models.Ticket.getCountWithObject(mappedGroups, queryObject)
 
     return apiUtils.sendApiSuccess(res, {
@@ -267,6 +277,9 @@ ticketsV2.single = async function (req, res) {
     } catch (forbidden) {
       return apiUtils.sendApiError(res, 403, 'Forbidden')
     }
+
+    // Internal notes are for tickets:notes holders only (same as v1).
+    if (!permissions.canThis(req.user.role, 'tickets:notes')) ticket.notes = []
 
     return apiUtils.sendApiSuccess(res, { ticket })
   } catch (err) {

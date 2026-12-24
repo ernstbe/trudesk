@@ -5,6 +5,8 @@
 * **tickets:** Freigabe für Gruppenwechsel (Approval Board). Wer kein Admin und kein direktes Mitglied der Zielgruppe ist, verschiebt ein Ticket nicht mehr direkt: `PUT /api/v1|v2/tickets/:id` mit `group` + Pflichtfeld `groupTransferReason` legt eine Übertragungsanfrage an und antwortet mit `202` (`400` ohne Begründung, `409` wenn schon eine offen ist). Agents/Admins der Zielgruppe (sonst alle Admins) entscheiden über `/api/v2/transfer-requests` (`approve` mit optionalem neuen Bearbeiter, `deny` mit Pflichtkommentar als interne Notiz, `withdraw` durch den Anfragenden). Schließen oder Löschen des Tickets erledigt eine offene Anfrage; nach 14 Tagen ohne Entscheidung werden die Approver erinnert (danach alle 14 Tage).
 * **tickets:** Ticket-Erstellung prüft wieder nur die Sichtbarkeit der Gruppe (Hotfix: Bearbeiter erreichen ihre Gruppen über Team → Department und bekamen 403). `GET /api/v2/groups?createable=true` liefert alle sichtbaren Gruppen, `?member=true` die Gruppen mit direkter Mitgliedschaft (Wechsel ohne Freigabe).
 * **tickets:** Die trudesk-Weboberfläche lehnt den Wechsel in eine fremde Gruppe mit einem Hinweis ab (kein Begründungsfeld, Anfragen nur über die THW Ticket App).
+* **api:** `GET /api/v2/tickets?scope=groups` liefert alle Tickets der sichtbaren Gruppen (wie v1), auch für Konten ohne `tickets:viewall`. Ohne Parameter bleibt es bei den eigenen Tickets.
+* **api:** `GET /api/v2/tickets` und `GET /api/v2/tickets/:uid` liefern interne Notizen nur noch an Konten mit `tickets:notes` (wie v1).
 
 ## [1.2.10](https://github.com/polonel/trudesk/compare/v1.2.9...v1.2.10) (2023-11-01)
 
