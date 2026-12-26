@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Trudesk is a help desk / ticketing system built with Express + Handlebars (server-rendered) and React 18 (client islands). It uses MongoDB 8 via Mongoose 8, optional Elasticsearch 9, and Socket.IO for real-time features.
+Trudesk is a help desk / ticketing system built with Express + Handlebars (server-rendered) and React 18 (client islands). It uses MongoDB 8 via Mongoose 9 and Socket.IO for real-time features.
 
 ## Commands
 
@@ -39,7 +39,7 @@ npm run format
 
 ### Server
 
-- **Entry:** `app.js` — loads config from `config.yml`, connects MongoDB, initializes webserver, Socket.IO, Elasticsearch, mail checker, migrations, and task runner.
+- **Entry:** `app.js` — loads config from `config.yml`, connects MongoDB, initializes webserver, Socket.IO, mail checker, migrations, and task runner.
 - **Webserver:** `src/webserver.js` — Express app setup, calls middleware and route registration.
 - **Middleware:** `src/middleware/index.js` — sessions (MongoDB store), Passport auth, CORS, CSRF tokens, maintenance mode, static files.
 - **Routes:** `src/routes/index.js` — registers page routes, API v1/v2, plugin routes, and Swagger docs at `/apidoc`.

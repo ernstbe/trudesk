@@ -409,9 +409,8 @@ api.reports.generate = payload => {
 }
 
 api.search = {}
-api.search.search = ({ limit, term }) => {
-  const l = limit || 25
-  return axios.get(`/api/v2/es/search?limit=${l}&q=${term}`).then(res => {
+api.search.search = ({ term }) => {
+  return axios.get('/api/v2/tickets/search', { params: { search: term } }).then(res => {
     return res.data
   })
 }

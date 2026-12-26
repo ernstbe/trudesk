@@ -420,66 +420,9 @@ async function removeLegacyMailerSettings () {
   })
 }
 
-async function elasticSearchConfToDB () {
-  const nconf = require('nconf')
-  const elasticsearch = {
-    enable: nconf.get('elasticsearch:enable') || false,
-    host: nconf.get('elasticsearch:host') || '',
-    port: nconf.get('elasticsearch:port') || 9200
-  }
-
-  nconf.set('elasticsearch', {})
-
-  await new Promise(function (resolve, reject) {
-    let resolved = false
-    nconf.save(function (err) {
-      if (resolved) return
-      resolved = true
-      if (err) return reject(err)
-      resolve()
-    })
-    // Safety: if nconf has no file store, the callback may never fire
-    setTimeout(function () {
-      if (!resolved) {
-        resolved = true
-        resolve()
-      }
-    }, 3000)
-  })
-
-  const [esEnableSetting, esHostSetting, esPortSetting] = await Promise.all([
-    SettingsSchema.getSettingByName('es:enable'),
-    SettingsSchema.getSettingByName('es:host'),
-    SettingsSchema.getSettingByName('es:port')
-  ])
-
-  const creates = []
-
-  if (!esEnableSetting) {
-    creates.push(SettingsSchema.create({
-      name: 'es:enable',
-      value: elasticsearch.enable
-    }))
-  }
-
-  if (!esHostSetting) {
-    if (!elasticsearch.host) elasticsearch.host = 'localhost'
-    creates.push(SettingsSchema.create({
-      name: 'es:host',
-      value: elasticsearch.host
-    }))
-  }
-
-  if (!esPortSetting && elasticsearch.port) {
-    creates.push(SettingsSchema.create({
-      name: 'es:port',
-      value: elasticsearch.port
-    }))
-  }
-
-  if (creates.length > 0) {
-    await Promise.all(creates)
-  }
+// Elasticsearch support was removed; drop its leftover settings.
+async function removeElasticsearchSettings () {
+  await SettingsSchema.deleteMany({ name: { $in: ['es:enable', 'es:host', 'es:port'] } })
 }
 
 async function installationID () {
@@ -524,7 +467,7 @@ settingsDefaults.init = async function (callback) {
     await checkPriorities()
     await normalizeTags()
     await removeLegacyMailerSettings()
-    await elasticSearchConfToDB()
+    await removeElasticsearchSettings()
     await maintenanceModeDefault()
     await installationID()
   } catch (err) {

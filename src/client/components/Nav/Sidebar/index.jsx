@@ -183,12 +183,6 @@ const Sidebar = ({ updateNavChange, activeItem, activeSubItem, sessionUser, noti
                   active={activeSubItem === 'settings-mailer'}
                 />
                 <SubmenuItem
-                  href='/settings/elasticsearch'
-                  text='Elasticsearch'
-                  icon='search'
-                  active={activeSubItem === 'settings-elasticsearch'}
-                />
-                <SubmenuItem
                   text={t('settings.backup')}
                   icon='archive'
                   href='/settings/backup'

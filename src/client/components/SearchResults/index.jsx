@@ -86,11 +86,9 @@ const SearchResults = ({ target, searchResults, error, unloadSearchResults, ref 
         (searchResults.size < 1 && <h4 className='uk-width-1-1 uk-text-center text-light mt-15'>No Results</h4>)}
       <ul className='search-results-list'>
         {searchResults &&
-          searchResults.map(item => {
-            const doc = item.get('_source')
-
+          searchResults.map(doc => {
             return (
-              <li key={item.get('_id')} className='search-results-item' style={{ position: 'relative' }}>
+              <li key={doc.get('_id')} className='search-results-item' style={{ position: 'relative' }}>
                 <span
                   style={{
                     display: 'block',

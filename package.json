@@ -19,7 +19,6 @@
     "webpackdist": "rimraf --glob \"public/js/*\" && cross-env NODE_ENV=production webpack --env production --config webpack.config.js"
   },
   "dependencies": {
-    "@elastic/elasticsearch": "9.5.1",
     "@handlebars/allow-prototype-access": "1.0.5",
     "@simplewebauthn/server": "13.3.3",
     "adm-zip": "0.6.1",

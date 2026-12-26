@@ -154,12 +154,6 @@ function launchServer (db) {
       await require('./src/settings/defaults').init()
       await require('./src/permissions').register()
 
-      try {
-        await require('./src/elasticsearch').init()
-      } catch (esErr) {
-        winston.error(esErr)
-      }
-
       require('./src/socketserver')(ws)
 
       // Start Check Mail

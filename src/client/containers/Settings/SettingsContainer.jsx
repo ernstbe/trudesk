@@ -27,7 +27,6 @@ import AppearanceSettings from './Appearance'
 import PermissionsSettingsContainer from './Permissions'
 import TicketsSettings from './Tickets'
 import MailerSettingsContainer from './Mailer'
-import ElasticsearchSettingsContainer from './Elasticsearch'
 // import TPSSettingsContainer from './TPS'
 import BackupRestoreSettingsContainer from './BackupRestore'
 import ServerSettingsController from './Server'
@@ -114,13 +113,6 @@ const SettingsContainer = ({ fetchSettings, t }) => {
               }}
             />
             <MenuItem
-              title='Elasticsearch'
-              active={activeCategory === 'settings-elasticsearch'}
-              onClick={e => {
-                onMenuItemClick(e, 'elasticsearch')
-              }}
-            />
-            <MenuItem
               title={t('settings.backup')}
               active={activeCategory === 'settings-backup'}
               onClick={e => {
@@ -157,7 +149,6 @@ const SettingsContainer = ({ fetchSettings, t }) => {
             <PermissionsSettingsContainer active={activeCategory === 'settings-permissions'} />
             <TicketsSettings active={activeCategory === 'settings-tickets'} />
             <MailerSettingsContainer active={activeCategory === 'settings-mailer'} />
-            <ElasticsearchSettingsContainer active={activeCategory === 'settings-elasticsearch'} />
             <BackupRestoreSettingsContainer active={activeCategory === 'settings-backup'} />
             <ServerSettingsController active={activeCategory === 'settings-server'} />
             <LegalSettingsContainer active={activeCategory === 'settings-legal'} />
