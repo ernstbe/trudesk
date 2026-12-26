@@ -60,7 +60,6 @@ define([
     self.bindKeys()
     self.ajaxFormSubmit()
     self.setupChosen()
-    self.bindNewMessageSubmit()
     self.jsPreventDefault()
 
     self.UI.fabToolbar()
@@ -72,7 +71,6 @@ define([
     self.UI.multiSelect()
     self.UI.waves()
     self.UI.matchHeight()
-    self.UI.onlineUserSearch()
     self.UI.showLinkWarning('.link-warning')
 
     const layout = self.onWindowResize()
@@ -372,24 +370,6 @@ define([
     setTimeout(function () {
       Tether.position()
     }, 500)
-  }
-
-  helpers.UI.onlineUserSearch = function () {
-    $(document).off('keyup', '.online-list-search-box input[type="text"]', onSearchKeyUp)
-    $(document).on('keyup', '.online-list-search-box input[type="text"]', onSearchKeyUp)
-
-    function onSearchKeyUp () {
-      const $searchBox = $('.online-list-search-box').find('input')
-      const searchTerm = $searchBox.val().toLowerCase()
-
-      $('.user-list li').each(function () {
-        if ($(this).filter('[data-search-term *= ' + searchTerm + ']').length > 0 || searchTerm.length < 1) {
-          $(this).show()
-        } else {
-          $(this).hide()
-        }
-      })
-    }
   }
 
   helpers.UI.matchHeight = function () {
@@ -1586,64 +1566,6 @@ define([
     if (contentDiv.length > 0) {
       contentDiv.html('')
     }
-  }
-
-  helpers.closeMessageWindow = function () {
-    // Close reveal and refresh page.
-    UIkit.modal('#newMessageModal').hide()
-    // Clear Fields
-    const $newMessageTo = $('#newMessageTo')
-    $newMessageTo.find('option').prop('selected', false)
-    $newMessageTo.trigger('chosen:updated')
-    $('#newMessageSubject').val('')
-    $('#newMessageText').val('')
-  }
-
-  helpers.bindNewMessageSubmit = function () {
-    const messageForm = $('#newMessageForm')
-    if (messageForm.length < 1) return
-
-    messageForm.unbind('submit', newMessageSubmit)
-    messageForm.bind('submit', newMessageSubmit)
-  }
-
-  function newMessageSubmit (e) {
-    e.preventDefault()
-    const form = $('#newMessageForm')
-    const formData = form.serializeObject()
-
-    if (!form.isValid(null, null, false)) {
-      return true
-    }
-
-    const data = {
-      to: formData.newMessageTo,
-      from: formData.from,
-      subject: formData.newMessageSubject,
-      message: formData.newMessageText
-    }
-
-    $.ajax({
-      method: 'POST',
-      url: '/api/v1/messages/send',
-      data: JSON.stringify(data),
-      processData: false,
-      // headers: { 'Content-Type': 'application/json'}
-      contentType: 'application/json; charset=utf-8',
-      dataType: 'json'
-    })
-      .success(function () {
-        // helpers.showFlash('Message Sent');
-        helpers.UI.showSnackbar({ text: 'Message Sent' })
-
-        helpers.closeMessageWindow()
-      })
-      .error(function (err) {
-        helpers.closeMessageWindow()
-        // helpers.showFlash(err.error, true);
-        helpers.UI.showSnackbar({ text: err.error, actionTextColor: '#B92929' })
-        console.log('[trudesk:helpers:newMessageSubmit] Error - ' + err)
-      })
   }
 
   helpers.canUser = function (a, adminOverride) {

@@ -190,15 +190,6 @@ module.exports = function (middleware, router, controllers) {
   router.post('/api/v1/users/:id/generatel2auth', apiv1, middleware.csrfCheck, apiCtrl.users.generateL2Auth)
   router.post('/api/v1/users/:id/removel2auth', apiv1, middleware.csrfCheck, apiCtrl.users.removeL2Auth)
 
-  // Messages
-  router.get('/api/v1/messages', apiv1, apiCtrl.messages.get)
-  router.post('/api/v1/messages/conversation/start', apiv1, apiCtrl.messages.startConversation)
-  router.get('/api/v1/messages/conversation/:id', apiv1, apiCtrl.messages.getMessagesForConversation)
-  router.delete('/api/v1/messages/conversation/:id', apiv1, apiCtrl.messages.deleteConversation)
-  router.get('/api/v1/messages/conversations', apiv1, apiCtrl.messages.getConversations)
-  router.get('/api/v1/messages/conversations/recent', apiv1, apiCtrl.messages.getRecentConversations)
-  router.post('/api/v1/messages/send', apiv1, apiCtrl.messages.send)
-
   // Notices
   router.post('/api/v1/notices/create', apiv1, canUser('notices:create'), apiCtrl.notices.create)
   router.get('/api/v1/notices/clearactive', apiv1, canUser('notices:deactivate'), apiCtrl.notices.clearActive)

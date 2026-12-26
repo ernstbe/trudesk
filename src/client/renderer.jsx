@@ -27,7 +27,6 @@ import TeamsContainer from 'containers/Teams'
 import DepartmentsContainer from 'containers/Departments'
 import NoticeContainer from 'containers/Notice/NoticeContainer'
 import ProfileContainer from 'containers/Profile'
-import MessagesContainer from 'containers/Messages'
 import ReportsContainer from 'containers/Reports'
 import AboutContainer from 'containers/About'
 
@@ -126,16 +125,6 @@ export default function (store) {
     mountRoot('departments-container',
       <Provider store={store}>
         <DepartmentsContainer />
-      </Provider>
-    )
-  }
-
-  if (document.getElementById('messages-container')) {
-    const conversation = document.getElementById('messages-container').getAttribute('data-conversation-id')
-    const showNewConversation = document.getElementById('messages-container').getAttribute('data-show-new-convo')
-    mountRoot('messages-container',
-      <Provider store={store}>
-        <MessagesContainer initialConversation={conversation} showNewConvo={showNewConversation} />
       </Provider>
     )
   }

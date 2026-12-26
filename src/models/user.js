@@ -186,7 +186,6 @@ const userSchema = mongoose.Schema({
   preferences: {
     tourCompleted: { type: Boolean, default: false },
     autoRefreshTicketGrid: { type: Boolean, default: true },
-    openChatWindows: [{ type: String, default: [] }],
     keyboardShortcuts: { type: Boolean, default: true },
     timezone: { type: String },
     // E-mail copies of in-app ticket notifications (src/mailer/notificationMail.js).
@@ -399,48 +398,6 @@ userSchema.methods.removeL2Auth = async function () {
   user.tOTPKey = undefined
   user.hasL2Auth = false
   await user.save()
-}
-
-userSchema.methods.addOpenChatWindow = async function (convoId) {
-  if (convoId === undefined) {
-    throw new Error('Invalid convoId')
-  }
-  const user = this
-  const hasChatWindow =
-    user.preferences.openChatWindows.filter(function (value) {
-      return value.toString() === convoId.toString()
-    }).length > 0
-
-  if (hasChatWindow) {
-    return
-  }
-  user.preferences.openChatWindows.push(convoId.toString())
-  const u = await user.save()
-  return u.preferences.openChatWindows
-}
-
-userSchema.methods.removeOpenChatWindow = async function (convoId) {
-  if (convoId === undefined) {
-    throw new Error('Invalid convoId')
-  }
-  const user = this
-  const hasChatWindow =
-    user.preferences.openChatWindows.filter(function (value) {
-      return value.toString() === convoId.toString()
-    }).length > 0
-
-  if (!hasChatWindow) {
-    return
-  }
-  user.preferences.openChatWindows.splice(
-    user.preferences.openChatWindows.findIndex(function (item) {
-      return item.toString() === convoId.toString()
-    }),
-    1
-  )
-
-  const u = await user.save()
-  return u.preferences.openChatWindows
 }
 
 userSchema.methods.softDelete = async function () {

@@ -51,7 +51,6 @@ describe('socket events - no user secrets', function () {
     const received = []
     const listener = await connect('socketsecret-listener-token', (event, ...args) => received.push(JSON.stringify([event, args])))
     await connect(secrets[1])
-    listener.emit('updateUsers')
     listener.emit('$trudesk:global:ui:online_status:update')
     await new Promise(resolve => setTimeout(resolve, 800))
 

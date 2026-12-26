@@ -143,10 +143,6 @@ module.exports = function (middleware, router, controllers) {
   router.get('/api/v2/notices/clear', apiv2Auth, canUser('notices:deactivate'), apiv2.notices.clear)
   router.delete('/api/v2/notices/:id', apiv2Auth, canUser('notices:delete'), apiv2.notices.delete)
 
-  router.get('/api/v2/messages/conversations', apiv2Auth, apiv2.messages.getConversations)
-  router.get('/api/v2/messages/conversations/:id', apiv2Auth, apiv2.messages.single)
-  router.delete('/api/v2/messages/conversations/:id', apiv2Auth, apiv2.messages.deleteConversation)
-
   // Recurring Tasks
   router.get('/api/v2/recurring-tasks', apiv2Auth, isAgentOrAdmin, apiv2.recurringTasks.get)
   router.get('/api/v2/recurring-tasks/:id', apiv2Auth, isAgentOrAdmin, apiv2.recurringTasks.single)

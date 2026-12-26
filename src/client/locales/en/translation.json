@@ -583,22 +583,6 @@
     "fetchMailScheduled": "Fetch mail task scheduled.",
     "restartConfirm": "Setting will take affect after server restart. Would you like to restart the server now?"
   },
-  "messages": {
-    "title": "Messages",
-    "newConversation": "New Conversation",
-    "allConversations": "All Conversations",
-    "sendMessage": "Send Message",
-    "typeMessage": "Type a message...",
-    "noMessages": "No messages",
-    "conversations": "Conversations",
-    "startConversation": "Start Conversation",
-    "send": "SEND",
-    "deleteConversation": "Delete Conversation",
-    "deleteConfirm": "Are you sure you want to delete this conversation?",
-    "conversationStartedOn": "Conversation Started on",
-    "conversationDeletedAt": "Conversation Deleted at",
-    "invalidParticipants": "Invalid participants"
-  },
   "notices": {
     "title": "Notices",
     "newNotice": "New Notice",
@@ -609,9 +593,7 @@
   },
   "topbar": {
     "createTicket": "Create Task",
-    "conversations": "Conversations",
     "notifications": "Notifications",
-    "onlineUsers": "Online Users",
     "profileSettings": "Profile Settings",
     "keyboardShortcuts": "Keyboard Shortcuts",
     "community": "Community",

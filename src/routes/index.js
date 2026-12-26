@@ -209,20 +209,6 @@ function mainRoutes (router, middleware, controllers) {
   )
   router.post('/tickets/uploadmdeimage', middleware.redirectToLogin, controllers.tickets.uploadImageMDE)
 
-  // Messages
-  router.get('/messages', middleware.redirectToLogin, middleware.loadCommonData, controllers.messages.get)
-  router.get(
-    '/messages/startconversation',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    function (req, res, next) {
-      req.showNewConvo = true
-      next()
-    },
-    controllers.messages.get
-  )
-  router.get('/messages/:convoid', middleware.redirectToLogin, middleware.loadCommonData, controllers.messages.view)
-
   // Accounts
   router.get(
     '/profile',

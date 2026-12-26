@@ -20,7 +20,7 @@ const nconf = require('nconf')
 
 // Submodules
 const ticketSocket = require('./socketio/ticketSocket')
-const chatSocket = require('./socketio/chatSocket')
+const presenceSocket = require('./socketio/presenceSocket')
 const notificationSocket = require('./socketio/notificationSocket')
 const noticeSocket = require('./socketio/noticeSocket')
 const accountsImportSocket = require('./socketio/accountImportSocket')
@@ -117,7 +117,7 @@ const socketServer = function (ws) {
 
     // Register Submodules
     ticketSocket.register(socket)
-    chatSocket.register(socket)
+    presenceSocket.register(socket)
     notificationSocket.register(socket)
     noticeSocket.register(socket)
     accountsImportSocket.register(socket)
@@ -135,7 +135,7 @@ const socketServer = function (ws) {
         global.socketServer.eventLoop._loop = setInterval(() => {
           // The main socket event loop.
           notificationSocket.eventLoop()
-          chatSocket.eventLoop()
+          presenceSocket.eventLoop()
         }, 5000)
       },
       stop: () => {

@@ -47,7 +47,7 @@ npm run format
 - **API v1:** `src/controllers/api/v1/routes.js` — RESTful, permission-gated via `canUser()`.
 - **API v2:** `src/controllers/api/v2/routes.js` — token-based auth via `apiv2Auth`, includes MFA/batch endpoints.
 - **Models:** `src/models/` — Mongoose schemas (ticket, user, group, department, team, etc.).
-- **Socket.IO:** `src/socketserver.js` — authenticates via JWT or session cookies. Socket modules in `src/socketio/` handle tickets, chat, notifications, notices, account import, backup/restore, and log streaming. Global references: `global.io`, `global.socketServer.eventLoop` (5s interval).
+- **Socket.IO:** `src/socketserver.js` — authenticates via JWT or session cookies. Socket modules in `src/socketio/` handle tickets, online presence, notifications, notices, account import, backup/restore, and log streaming. Global references: `global.io`, `global.socketServer.eventLoop` (5s interval).
 - **i18n:** `src/i18n/` — server-side translations (EN, DE) used in email templates.
 - **Views:** `src/views/` — Handlebars templates with `express-hbs`.
 

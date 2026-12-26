@@ -36,7 +36,6 @@ roleDefaults.supportGrants = [
 roleDefaults.adminGrants = [
   'admin:*',
   'agent:*',
-  'chat:*',
   'tickets:*',
   'accounts:*',
   'groups:*',

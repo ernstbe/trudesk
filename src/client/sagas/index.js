@@ -23,7 +23,6 @@ import TeamSaga from './teams'
 import DepartmentSaga from './departments'
 import NoticeSage from './notices'
 import SearchSaga from './search'
-import MessagesSaga from './messages'
 import ReportsSaga from './reports'
 
 export default function * IndexSagas () {
@@ -38,7 +37,6 @@ export default function * IndexSagas () {
     DepartmentSaga(),
     NoticeSage(),
     SearchSaga(),
-    MessagesSaga(),
     ReportsSaga()
   ])
 }

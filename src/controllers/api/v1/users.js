@@ -668,16 +668,12 @@ apiUsers.deleteUser = async function (req, res) {
     const tickets = await ticketSchema.find({ owner: user._id })
     const hasTickets = tickets.length > 0
 
-    const conversationSchema = require('../../../models/chat/conversation')
-    const conversations = await conversationSchema.getConversationsWithLimit(user._id, 10)
-    const hasConversations = conversations.length > 0
-
     const assignedTickets = await ticketSchema.find({ assignee: user._id })
     const isAssignee = assignedTickets.length > 0
 
     let disabled
-    if (hasTickets || hasConversations || isAssignee) {
-      // Disable if the user has tickets or conversations
+    if (hasTickets || isAssignee) {
+      // Disable if the user has tickets
       await user.softDelete()
       disabled = true
     } else {

@@ -24,11 +24,10 @@ import NoticeBanner from 'components/NoticeBanner'
 import NotificationsDropdownPartial from './notificationsDropdown'
 
 import ProfileDropdownPartial from 'containers/Topbar/profileDropdown'
-import OnlineUserListPartial from 'containers/Topbar/onlineUserList'
 
 import helpers from 'lib/helpers'
 import Cookies from 'jscookie'
-import { NOTIFICATIONS_UPDATE, USERS_UPDATE, NOTICE_UI_SHOW, NOTICE_UI_CLEAR } from 'serverSocket/socketEventConsts'
+import { NOTIFICATIONS_UPDATE, NOTICE_UI_SHOW, NOTICE_UI_CLEAR } from 'serverSocket/socketEventConsts'
 
 function TopbarContainer ({
   socket,
@@ -47,8 +46,6 @@ function TopbarContainer ({
   const profileDropdownPartial = useRef(null)
 
   const [notificationCount, setNotificationCount] = useState(0)
-  // eslint-disable-next-line no-unused-vars
-  const [_activeUserCount, setActiveUserCount] = useState(0)
 
   const showNoticeHandler = useCallback((noticeData, cookieName) => {
     showNoticeAction(noticeData)
@@ -70,14 +67,6 @@ function TopbarContainer ({
   const onSocketUpdateNotifications = useCallback((data) => {
     setNotificationCount(prev => data.count !== prev ? data.count : prev)
   }, [])
-
-  const onSocketUpdateUsers = useCallback((data) => {
-    if (sessionUser) {
-      delete data[sessionUser.username]
-    }
-    const count = Object.keys(data).length
-    setActiveUserCount(prev => count !== prev ? count : prev)
-  }, [sessionUser])
 
   const onSocketShowNotice = useCallback((data) => {
     showNoticeAction(data)
@@ -101,17 +90,14 @@ function TopbarContainer ({
     })
 
     socket.on(NOTIFICATIONS_UPDATE, onSocketUpdateNotifications)
-    socket.on(USERS_UPDATE, onSocketUpdateUsers)
     socket.on(NOTICE_UI_SHOW, onSocketShowNotice)
     socket.on(NOTICE_UI_CLEAR, onSocketClearNotice)
 
     // Call for an update on Mount
     socket.emit(NOTIFICATIONS_UPDATE)
-    socket.emit(USERS_UPDATE)
 
     return () => {
       socket.off(NOTIFICATIONS_UPDATE, onSocketUpdateNotifications)
-      socket.off(USERS_UPDATE, onSocketUpdateUsers)
       socket.off(NOTICE_UI_SHOW, onSocketShowNotice)
       socket.off(NOTICE_UI_CLEAR, onSocketClearNotice)
     }
@@ -132,7 +118,7 @@ function TopbarContainer ({
             <section className='top-bar-section uk-clearfix'>
               <div className='top-menu uk-float-right'>
                 <ul className='uk-subnav uk-margin-bottom-remove'>
-                  {/* Create-Ticket button and Conversations dropdown removed
+                  {/* Create-Ticket button removed
                       on purpose: the admin web UI is for back-office work
                       (Groups/Teams/Sections/Settings). End users create and
                       discuss tickets from the PWA at the main domain; the
@@ -150,21 +136,6 @@ function TopbarContainer ({
                       </a>
                     </PDropdownTrigger>
                   </li>
-                  {/* <li className='top-bar-icon'> */}
-                  {/*  <OffCanvasTrigger target={'online-user-list'}> */}
-                  {/*    <a title={'Online Users'} className='no-ajaxy'> */}
-                  {/*      <i className='material-icons'>people_alt</i> */}
-                  {/*      <span */}
-                  {/*        className={ */}
-                  {/*          'online-user-count alert uk-border-circle label ' + */}
-                  {/*          (activeUserCount < 1 ? 'hide' : '') */}
-                  {/*        } */}
-                  {/*      > */}
-                  {/*        {activeUserCount} */}
-                  {/*      </span> */}
-                  {/*    </a> */}
-                  {/*  </OffCanvasTrigger> */}
-                  {/* </li> */}
                   {/* Direct profile + logout icons — the avatar dropdown
                       below still works, but most users never realised the
                       avatar itself was a clickable target. Putting Profile
@@ -225,12 +196,6 @@ function TopbarContainer ({
           </div>
         </div>
 
-        <OnlineUserListPartial
-          timezone={viewdata.get('timezone')}
-          users={viewdata.get('users').toArray()}
-          sessionUser={sessionUser}
-          socket={socket}
-        />
       </div>
     </div>
   )

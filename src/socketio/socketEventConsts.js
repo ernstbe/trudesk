@@ -17,7 +17,6 @@ const exported = {}
 // GLOBAL
 exported.UI_ONLINE_STATUS_UPDATE = '$trudesk:global:ui:online_status:update'
 exported.UI_ONLINE_STATUS_SET = '$trudesk:global:ui:online_status:set'
-exported.USERS_UPDATE = '$trudesk:users:update'
 
 // ROLES
 exported.ROLES_FLUSH = '$trudesk:roles:flush'
@@ -65,17 +64,6 @@ exported.ACCOUNTS_UI_PROFILE_IMAGE_UPDATE = '$trudesk:accounts:ui:profile_image:
 exported.NOTIFICATIONS_UPDATE = '$trudesk:notifications:update'
 exported.NOTIFICATIONS_MARK_READ = '$trudesk:notifications:mark_read'
 exported.NOTIFICATIONS_CLEAR = '$trudesk:notifications:clear'
-
-// MESSAGES
-exported.MESSAGES_SEND = '$trudesk:messages:send'
-exported.MESSAGES_UI_RECEIVE = '$trudesk:messages:ui:receive'
-exported.MESSAGES_USER_TYPING = '$trudesk:messages:user_typing'
-exported.MESSAGES_UI_USER_TYPING = '$trudesk:messages:ui:user_typing'
-exported.MESSAGES_SPAWN_CHAT_WINDOW = '$trudesk:messages:spawn_chat_window'
-exported.MESSAGES_UI_SPAWN_CHAT_WINDOW = '$trudesk:messages:ui:spawn_chat_window'
-exported.MESSAGES_SAVE_CHAT_WINDOW = '$trudesk:messages:save_chat_window'
-exported.MESSAGES_SAVE_CHAT_WINDOW_COMPLETE = '$trudesk:messages:save_chat_window_complete'
-exported.MESSAGES_UPDATE_UI_CONVERSATION_NOTIFICATIONS = '$trudesk:messages:ui:conversation_notifications:update'
 
 // NOTICES
 exported.NOTICE_SHOW = '$trudesk:notice:show'
