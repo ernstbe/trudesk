@@ -57,6 +57,10 @@ const socketServer = function (ws) {
           // handshake. Drive it via the promise instead.
           userSchema
             .getUserByAccessToken(data.request._query.token)
+            // The token lookup selects password and access tokens. The user
+            // kept on the socket is broadcast in online-status events, so
+            // reload it without those fields.
+            .then(user => (user ? userSchema.findById(user._id) : null))
             .then(user => {
               if (user) {
                 winston.debug('Authenticated socket ' + data.id + ' - ' + user.username)
