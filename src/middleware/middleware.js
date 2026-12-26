@@ -219,7 +219,10 @@ middleware.api = function (req, res, next) {
 
       return next()
     } catch (err) {
-      return res.status(401).json({ error: err.message })
+      // The lookup failed, which says nothing about the token. Clients end the
+      // session on 401, so a database hiccup must not look like one.
+      winston.warn('Access token lookup failed: ' + err.message)
+      return res.status(503).json({ success: false, error: 'Authentication temporarily unavailable' })
     }
   })(req, res, next)
 }
@@ -251,7 +254,9 @@ middleware.apiv2 = function (req, res, next) {
           return next()
         }
       } catch (tokenErr) {
-        // fall through to 401
+        // See middleware.api: a failed lookup is not an invalid token.
+        winston.warn('Access token lookup failed: ' + tokenErr.message)
+        return res.status(503).json({ success: false, error: 'Authentication temporarily unavailable' })
       }
     }
 
