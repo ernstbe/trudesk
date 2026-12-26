@@ -23,7 +23,7 @@ const apiSettings = {}
 
 // Settings follow a `namespace:key` naming convention. Keys ending in
 // `:enable` / `:port` are boolean/numeric by every existing convention
-// (mailer:enable, es:enable, maintenanceMode:enable, es:port, ...), so we
+// (maintenanceMode:enable, mailer:check:port, ...), so we
 // coerce by suffix rather than maintaining an exhaustive per-name whitelist
 // that would need updating every time a new toggle is added.
 function coerceBooleanSettingValue (value) {

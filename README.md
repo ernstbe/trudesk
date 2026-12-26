@@ -13,7 +13,6 @@
 ### What's changed in this fork
 
 - **MongoDB 8 & Mongoose 8** — upgraded from legacy versions
-- **Elasticsearch 8.19** — with MongoDB fallback when ES is unavailable
 - **React 18** — migrated from React 17 (`createRoot` API)
 - **Security updates** — Express, Axios, jsonwebtoken, sanitize-html, socket.io, webpack, and more
 - **Server-side i18n** — email subjects translated via i18next (EN/DE)
@@ -25,7 +24,6 @@
 
 - Node.js 20+
 - MongoDB 8.0+
-- Elasticsearch 8 (optional — search falls back to MongoDB)
 
 ### Quick Start
 
@@ -37,7 +35,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-This starts Trudesk, MongoDB 8, and Elasticsearch 8 together. The app is available at `http://localhost:8118`.
+This starts Trudesk and MongoDB 8 together. The app is available at `http://localhost:8118`.
 
 #### Manual Setup
 
@@ -68,7 +66,6 @@ All configuration is done via environment variables or a `.env` file. See [`.env
 
 - General settings (port, site URL)
 - MongoDB connection (URI, auth, replica sets)
-- Elasticsearch connection
 - Rate limiting and caching
 
 ### API Documentation

@@ -31,25 +31,6 @@ installController.index = function (req, res) {
   res.render('install', content)
 }
 
-installController.elastictest = function (req, res) {
-  const data = req.body
-  const CONNECTION_URI = data.host + ':' + data.port
-
-  const child = require('child_process').fork(path.join(__dirname, '../../src/install/elasticsearchtest'), {
-    env: { FORK: 1, NODE_ENV: global.env, ELASTICSEARCH_URI: CONNECTION_URI }
-  })
-  global.forks.push({ name: 'elastictest', fork: child })
-
-  child.on('message', function (data) {
-    if (data.error) return res.status(400).json({ success: false, error: data.error })
-    return res.json({ success: true })
-  })
-
-  child.on('close', function () {
-    winston.debug('ElasticSearchTest process terminated.')
-  })
-}
-
 installController.mongotest = function (req, res) {
   const data = req.body
   const dbPassword = encodeURIComponent(data.password)
@@ -135,13 +116,6 @@ installController.install = async function (req, res) {
   const username = data['mongo[username]']
   const password = data['mongo[password]']
 
-  // ElasticSearch
-  let eEnabled = data['elastic[enable]']
-  if (typeof eEnabled === 'string') eEnabled = eEnabled.toLowerCase() === 'true'
-
-  const eHost = data['elastic[host]']
-  const ePort = data['elastic[port]']
-
   // Account
   const user = {
     username: data['account[username]'],
@@ -171,31 +145,21 @@ installController.install = async function (req, res) {
     })
     await s.save()
 
-    // Step 3: Save ElasticSearch settings
-    await Promise.all([
-      SettingsSchema.create({
-        name: 'es:enable',
-        value: typeof eEnabled === 'undefined' ? false : eEnabled
-      }),
-      eHost ? SettingsSchema.create({ name: 'es:host', value: eHost }) : Promise.resolve(),
-      ePort ? SettingsSchema.create({ name: 'es:port', value: ePort }) : Promise.resolve()
-    ])
-
-    // Step 4: Create ticket counter
+    // Step 3: Create ticket counter
     const ticketCounter = new Counters({
       _id: 'tickets',
       next: 1001
     })
     await ticketCounter.save()
 
-    // Step 5: Create report counter
+    // Step 4: Create report counter
     const reportCounter = new Counters({
       _id: 'reports',
       next: 1001
     })
     await reportCounter.save()
 
-    // Step 6: Create ticket statuses
+    // Step 5: Create ticket statuses
     await TicketStatusSchema.create([
       {
         name: 'New',
@@ -235,20 +199,20 @@ installController.install = async function (req, res) {
       }
     ])
 
-    // Step 7: Set status counter
+    // Step 6: Set status counter
     await Counters.setCounter('status', 4)
 
-    // Step 8: Create ticket types
+    // Step 7: Create ticket types
     const issueType = new TicketTypeSchema({ name: 'Issue' })
     await issueType.save()
 
     const taskType = new TicketTypeSchema({ name: 'Task' })
     await taskType.save()
 
-    // Step 9: Create default group
+    // Step 8: Create default group
     await GroupSchema.create({ name: 'Default Group' })
 
-    // Step 10: Create roles
+    // Step 9: Create roles
     const defaults = require('../settings/defaults')
     // eslint-disable-next-line no-unused-vars
     const [adminRole, _supportRole, _userRole] = await Promise.all([
@@ -269,14 +233,14 @@ installController.install = async function (req, res) {
       })
     ])
 
-    // Step 11: Create default team
+    // Step 10: Create default team
     const TeamSchema = require('../models/team')
     const defaultTeam = await TeamSchema.create({
       name: 'Support (Default)',
       members: []
     })
 
-    // Step 12: Create admin user
+    // Step 11: Create admin user
     const admin = await UserSchema.getUserByUsername(user.username)
 
     if (admin !== null && admin !== undefined && (typeof admin === 'object' ? Object.keys(admin).length > 0 : true)) {
@@ -307,7 +271,7 @@ installController.install = async function (req, res) {
 
     await defaultTeam.save()
 
-    // Step 13: Create default department
+    // Step 12: Create default department
     const DepartmentSchema = require('../models/department')
     await DepartmentSchema.create({
       name: 'Support - All Groups (Default)',
@@ -316,7 +280,7 @@ installController.install = async function (req, res) {
       groups: []
     })
 
-    // Step 14: Save installed setting (Docker only)
+    // Step 13: Save installed setting (Docker only)
     if (process.env.TRUDESK_DOCKER) {
       const S = require('../models/setting')
       const installed = new S({
@@ -326,7 +290,7 @@ installController.install = async function (req, res) {
       await installed.save()
     }
 
-    // Step 15: Write config file (non-Docker only)
+    // Step 14: Write config file (non-Docker only)
     if (!process.env.TRUDESK_DOCKER) {
       const fs = require('fs')
       const configFile = path.join(__dirname, '../../config.yml')
