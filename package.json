@@ -27,7 +27,7 @@
     "ansi_up": "6.0.6",
     "archiver": "8.0.0",
     "async": "3.2.6",
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "bcrypt": "6.0.0",
     "body-parser": "2.4.0",
     "busboy": "1.6.0",
@@ -73,8 +73,8 @@
     "mkdirp": "3.0.1",
     "mobx": "6.16.1",
     "mobx-react": "9.2.2",
-    "mongodb-memory-server": "11.3.0",
-    "mongoose": "9.12.1",
+    "mongodb-memory-server": "12.1.0",
+    "mongoose": "9.13.6",
     "mongoose-autopopulate": "1.2.1",
     "mongoose-lean-virtuals": "2.1.0",
     "nconf": "0.13.0",
@@ -127,7 +127,7 @@
     "swagger-jsdoc": "6.3.0",
     "swagger-ui-express": "5.0.1",
     "tail": "2.2.6",
-    "tar": "7.5.23",
+    "tar": "8.1.9",
     "thirty-two": "1.0.2",
     "uglify-js": "3.19.3",
     "unzipper": "0.12.5",
@@ -162,7 +162,6 @@
     "grunt-express-server": "0.5.4",
     "grunt-parallel": "0.5.1",
     "grunt-shell": "4.0.0",
-    "html-webpack-plugin": "5.6.8",
     "husky": "9.1.7",
     "lint-staged": "17.6.0",
     "lorem-ipsum": "3.0.0",
@@ -229,7 +228,7 @@
       "uuid": ">=11.1.0"
     },
     "minimatch": ">=11.0.1",
-    "websocket-driver": ">=0.7.5",
+    "websocket-driver": "0.8.3",
     "fast-uri": "3.1.9",
     "linkify-it": "5.0.2",
     "ws": "8.23.0",
@@ -245,7 +244,8 @@
     "nyc": {
       "@istanbuljs/load-nyc-config": {
         "js-yaml": "3.15.2"
-      }
+      },
+      "glob": "14.0.6"
     },
     "undici": "7.30.2",
     "form-data": "4.0.6",
@@ -262,6 +262,21 @@
     "globule": {
       "minimatch": "3.1.5",
       "brace-expansion": "1.1.22"
+    },
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2",
+    "parse5-parser-stream": "8.1.1",
+    "js-beautify": {
+      "glob": "14.0.6"
+    },
+    "swagger-jsdoc": {
+      "glob": "14.0.6"
+    },
+    "mocha": {
+      "glob": "14.0.6"
+    },
+    "test-exclude": {
+      "glob": "14.0.6"
     }
   },
   "packageManager": "npm@10.9.10"
