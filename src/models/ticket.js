@@ -19,6 +19,7 @@ const sanitizeHtml = require('sanitize-html')
 // const redisCache          = require('../cache/rediscache');
 const xss = require('xss')
 const utils = require('../helpers/utils')
+const escapeRegExp = require('../helpers/utils/escapeRegExp')
 
 // Needed - For Population
 const groupSchema = require('./group')
@@ -871,10 +872,10 @@ function buildQueryWithObject (SELF, grpId, object, count) {
     if (object.filter.owner) query.where({ owner: { $in: object.filter.owner } })
 
     // Subject Filter
-    if (object.filter.subject) query.or([{ subject: new RegExp(object.filter.subject, 'i') }])
+    if (object.filter.subject) query.or([{ subject: new RegExp(escapeRegExp(object.filter.subject), 'i') }])
 
     // Issue Filter
-    if (object.filter.issue) query.or([{ issue: new RegExp(object.filter.issue, 'i') }])
+    if (object.filter.issue) query.or([{ issue: new RegExp(escapeRegExp(object.filter.issue), 'i') }])
 
     // Date Filter
     if (object.filter.date) {
@@ -1046,12 +1047,15 @@ ticketSchema.statics.getTicketsByRequester = async function (userId) {
 ticketSchema.statics.getTicketsWithSearchString = async function (grps, search) {
   if (grps === undefined || search === undefined) { throw new Error('Invalid Post Data - TicketSchema.GetTicketsWithSearchString()') }
 
+  // The term is user input: match it literally, never as code or as a pattern.
+  const term = escapeRegExp(search)
+
   const [uidResults, subjectResults, issueResults] = await Promise.all([
     this.model(COLLECTION)
       .find({
         group: { $in: grps },
         deleted: false,
-        $where: '/^' + search + '.*/.test(this.uid)'
+        $expr: { $regexMatch: { input: { $toString: '$uid' }, regex: '^' + term } }
       })
       .populate(
         'owner assignee additionalAssignees comments.owner notes.owner subscribers history.owner',
@@ -1064,7 +1068,7 @@ ticketSchema.statics.getTicketsWithSearchString = async function (grps, search) 
       .find({
         group: { $in: grps },
         deleted: false,
-        subject: { $regex: search, $options: 'i' }
+        subject: { $regex: term, $options: 'i' }
       })
       .populate(
         'owner assignee additionalAssignees comments.owner notes.owner subscribers history.owner',
@@ -1077,7 +1081,7 @@ ticketSchema.statics.getTicketsWithSearchString = async function (grps, search) 
       .find({
         group: { $in: grps },
         deleted: false,
-        issue: { $regex: search, $options: 'i' }
+        issue: { $regex: term, $options: 'i' }
       })
       .populate(
         'owner assignee additionalAssignees comments.owner notes.owner subscribers history.owner',

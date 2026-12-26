@@ -17,6 +17,7 @@ const winston = require('winston')
 const bcrypt = require('bcrypt')
 const Chance = require('chance')
 const utils = require('../helpers/utils')
+const escapeRegExp = require('../helpers/utils/escapeRegExp')
 
 // Required for linkage
 require('./role')
@@ -726,7 +727,7 @@ userSchema.statics.getUserWithObject = async function (object) {
   if (!object.showDeleted) q.where({ deleted: false })
 
   if (search) {
-    q.where({ fullname: new RegExp('^' + search.toLowerCase(), 'i') })
+    q.where({ fullname: new RegExp('^' + escapeRegExp(search), 'i') })
   }
 
   return q.exec()
