@@ -10,8 +10,6 @@ const Setting = require('./setting')
 const Group = require('./group')
 const Team = require('./team')
 const Department = require('./department')
-const Message = require('./chat/message')
-const Conversation = require('./chat/conversation')
 const RecurringTask = require('./recurringTask')
 const Asset = require('./asset')
 const TicketTemplate = require('./ticketTemplate')
@@ -30,8 +28,6 @@ module.exports = {
   Group,
   Team,
   Department,
-  Message,
-  Conversation,
   Status,
   RecurringTask,
   Asset,

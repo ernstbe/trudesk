@@ -219,50 +219,6 @@ viewController.getUnreadNotificationsCount = async function (request) {
   return count
 }
 
-viewController.getConversations = async function (request) {
-  const conversationSchema = require('../../models/chat/conversation')
-  const messageSchema = require('../../models/chat/message')
-  const conversations = await conversationSchema.getConversationsWithLimit(request.user._id, 10)
-
-  const convos = []
-
-  for (const convo of conversations) {
-    const c = convo.toObject()
-
-    const userMeta =
-      convo.userMeta[
-        convo.userMeta.findIndex(function (item) {
-          return item.userId.toString() === request.user._id.toString()
-        })
-      ]
-    if (userMeta !== undefined && userMeta.deletedAt !== undefined && userMeta.deletedAt > convo.updatedAt) {
-      continue
-    }
-
-    const rm = await messageSchema.getMostRecentMessage(c._id)
-    c.participants.forEach(function (p) {
-      if (p._id.toString() !== request.user._id.toString()) {
-        c.partner = p
-      }
-    })
-
-    const recentMsg = rm[0]
-    if (recentMsg !== undefined) {
-      if (String(c.partner._id) === String(recentMsg.owner._id)) {
-        c.recentMessage = c.partner.fullname + ': ' + recentMsg.body
-      } else {
-        c.recentMessage = 'You: ' + recentMsg.body
-      }
-    } else {
-      c.recentMessage = 'New Conversation'
-    }
-
-    convos.push(c)
-  }
-
-  return convos
-}
-
 viewController.getUsers = async function (request) {
   const userSchema = require('../../models/user')
   if (request.user.role.isAdmin || request.user.role.isAgent) {

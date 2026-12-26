@@ -583,22 +583,6 @@
     "fetchMailScheduled": "E-Mail-Abruf wurde eingeplant.",
     "restartConfirm": "Einstellung wird nach Server-Neustart wirksam. Möchtest du den Server jetzt neustarten?"
   },
-  "messages": {
-    "title": "Nachrichten",
-    "newConversation": "Neue Unterhaltung",
-    "allConversations": "Alle Unterhaltungen",
-    "sendMessage": "Nachricht senden",
-    "typeMessage": "Nachricht eingeben...",
-    "noMessages": "Keine Nachrichten",
-    "conversations": "Unterhaltungen",
-    "startConversation": "Unterhaltung starten",
-    "send": "SENDEN",
-    "deleteConversation": "Unterhaltung löschen",
-    "deleteConfirm": "Möchtest du diese Unterhaltung wirklich löschen?",
-    "conversationStartedOn": "Unterhaltung begonnen am",
-    "conversationDeletedAt": "Unterhaltung gelöscht am",
-    "invalidParticipants": "Ungültige Teilnehmer"
-  },
   "notices": {
     "title": "Mitteilungen",
     "newNotice": "Neue Mitteilung",
@@ -609,9 +593,7 @@
   },
   "topbar": {
     "createTicket": "Vorgang erstellen",
-    "conversations": "Unterhaltungen",
     "notifications": "Benachrichtigungen",
-    "onlineUsers": "Online",
     "profileSettings": "Profil-Einstellungen",
     "keyboardShortcuts": "Tastenkürzel",
     "community": "Community",

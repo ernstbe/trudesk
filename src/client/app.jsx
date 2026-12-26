@@ -32,7 +32,6 @@ import renderer from './renderer'
 import SocketGlobal from 'containers/Global/SocketGlobal'
 import SessionLoader from 'lib2/sessionLoader'
 import BackupRestoreOverlay from 'containers/Global/BackupRestoreOverlay'
-import ChatDock from 'containers/Global/ChatDock'
 
 const sagaMiddleware = createSagaMiddleware()
 
@@ -65,7 +64,6 @@ if (document.getElementById('globals')) {
         <SocketGlobal />
         {/* <HotKeysGlobal /> */}
 
-        <ChatDock />
         <BackupRestoreOverlay />
       </>
     </Provider>

@@ -16,7 +16,6 @@ const Controllers = {
   install: require('./install'),
   main: require('./main'),
   tickets: require('./tickets'),
-  messages: require('./messages'),
   servers: require('./servers'),
   accounts: require('./accounts'),
   groups: require('./groups'),
